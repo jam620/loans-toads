@@ -66,7 +66,7 @@ export default async function PrestamoDetallePage({ params }: { params: Promise<
         <div>
           <dt className="text-slate-500">Entregado</dt>
           <dd className="font-medium text-slate-900">
-            {formatDateTime(loan.checkoutAt)} por {loan.checkoutBy.name}
+            {formatDateTime(loan.checkoutAt)} {loan.selfService ? "· registrado por el prestatario (autoservicio)" : `por ${loan.checkoutBy?.name ?? "—"}`}
           </dd>
         </div>
         <div>

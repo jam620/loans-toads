@@ -2,6 +2,9 @@
 
 export const TZ = "America/Bogota";
 
+/** Máximo de equipos por solicitud de autoservicio del prestatario. */
+export const MAX_ITEMS_PER_REQUEST = 3;
+
 export type AssetStatus = "DISPONIBLE" | "PRESTADO" | "MANTENIMIENTO" | "BAJA";
 export type LoanStatus = "ACTIVO" | "DEVUELTO" | "VENCIDO";
 export type Role = "ADMIN" | "ENCARGADO";

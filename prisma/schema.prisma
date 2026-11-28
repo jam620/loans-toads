@@ -81,8 +81,10 @@ model Loan {
   asset        Asset      @relation(fields: [assetId], references: [id])
   borrowerId   String
   borrower     Borrower   @relation(fields: [borrowerId], references: [id])
-  checkoutById String
-  checkoutBy   User       @relation("checkoutBy", fields: [checkoutById], references: [id])
+  // Nulo cuando el préstamo lo registró el propio prestatario (autoservicio).
+  checkoutById String?
+  checkoutBy   User?      @relation("checkoutBy", fields: [checkoutById], references: [id])
+  selfService  Boolean    @default(false)
   checkinById  String?
   checkinBy    User?      @relation("checkinBy", fields: [checkinById], references: [id])
   checkoutAt   DateTime   @default(now())

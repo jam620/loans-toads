@@ -11,6 +11,9 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const isPublicAuthPage =
         nextUrl.pathname.startsWith("/login") || nextUrl.pathname.startsWith("/registro");
+      const isPublicSelfService = nextUrl.pathname.startsWith("/autoservicio");
+
+      if (isPublicSelfService) return true;
 
       if (isPublicAuthPage) {
         if (isLoggedIn) return Response.redirect(new URL("/", nextUrl));
