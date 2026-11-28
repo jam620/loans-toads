@@ -2,9 +2,35 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { LoanRow } from "@/components/loan-row";
+import { formatDate } from "@/lib/domain";
 import { ArrowRight, Plus } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+type ActiveLoan = {
+  id: string;
+  dueAt: Date;
+  checkoutAt: Date;
+  asset: { tag: string; name: string };
+  borrower: { id: string; fullName: string };
+};
+
+/** Agrupa préstamos activos por prestatario, del que más equipos tiene al que menos. */
+function groupByBorrower(loans: ActiveLoan[]) {
+  const map = new Map<string, { id: string; fullName: string; loans: ActiveLoan[] }>();
+  for (const loan of loans) {
+    const group = map.get(loan.borrower.id) ?? { id: loan.borrower.id, fullName: loan.borrower.fullName, loans: [] };
+    group.loans.push(loan);
+    map.set(loan.borrower.id, group);
+  }
+  return [...map.values()].sort(
+    (a, b) => b.loans.length - a.loans.length || a.fullName.localeCompare(b.fullName, "es"),
+  );
+}
+
+function diasDesde(date: Date, now: Date): number {
+  return Math.floor((now.getTime() - date.getTime()) / 86_400_000);
+}
 
 function Kpi({ label, value, tone, hint }: { label: string; value: number; tone: string; hint?: string }) {
   return (
@@ -19,7 +45,7 @@ function Kpi({ label, value, tone, hint }: { label: string; value: number; tone:
 export default async function DashboardPage() {
   const now = new Date();
 
-  const [disponibles, prestados, activos, vencidos, listaVencidos, listaActivos] = await Promise.all([
+  const [disponibles, prestados, activos, vencidos, listaVencidos, listaActivos, todosActivos] = await Promise.all([
     prisma.asset.count({ where: { status: "DISPONIBLE" } }),
     prisma.asset.count({ where: { status: "PRESTADO" } }),
     prisma.loan.count({ where: { status: "ACTIVO" } }),
@@ -50,7 +76,20 @@ export default async function DashboardPage() {
         borrower: { select: { fullName: true } },
       },
     }),
+    prisma.loan.findMany({
+      where: { status: "ACTIVO" },
+      orderBy: { checkoutAt: "asc" },
+      select: {
+        id: true,
+        dueAt: true,
+        checkoutAt: true,
+        asset: { select: { tag: true, name: true } },
+        borrower: { select: { id: true, fullName: true } },
+      },
+    }),
   ]);
+
+  const grupos = groupByBorrower(todosActivos);
 
   return (
     <div className="space-y-8">
@@ -70,6 +109,49 @@ export default async function DashboardPage() {
         <Kpi label="Prestados" value={prestados} tone="border-amber-200 bg-amber-50 text-amber-900" />
         <Kpi label="Préstamos activos" value={activos} tone="border-slate-200 bg-white text-slate-900" hint="Incluye vencidos" />
         <Kpi label="Vencidos" value={vencidos} tone="border-red-200 bg-red-50 text-red-900" />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold text-slate-900">Quién tiene equipos prestados</h2>
+        {grupos.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">Nadie tiene equipos prestados.</p>
+        ) : (
+          <ul className="space-y-3">
+            {grupos.slice(0, 10).map((g) => (
+              <li key={g.id} className="rounded-lg border border-slate-200 bg-white p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <Link href={`/prestatarios/${g.id}`} className="font-medium text-slate-900 hover:underline">
+                    {g.fullName}
+                  </Link>
+                  <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                    {g.loans.length} equipo{g.loans.length === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <ul className="mt-3 divide-y divide-slate-100">
+                  {g.loans.map((loan) => {
+                    const dias = diasDesde(loan.checkoutAt, now);
+                    const vencido = loan.dueAt < now;
+                    return (
+                      <li key={loan.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <Link href={`/prestamos/${loan.id}`} className="min-w-0 truncate text-slate-800 hover:underline">
+                          {loan.asset.tag} · {loan.asset.name}
+                        </Link>
+                        <span className={vencido ? "shrink-0 font-medium text-red-700" : "shrink-0 text-slate-600"}>
+                          desde {formatDate(loan.checkoutAt)} ·{" "}
+                          {dias === 0 ? "hoy" : `hace ${dias} día${dias === 1 ? "" : "s"}`}
+                          {vencido ? " · vencido" : ""}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+        {grupos.length > 10 && (
+          <p className="text-sm text-slate-600">Mostrando 10 de {grupos.length} prestatarios con equipos prestados.</p>
+        )}
       </section>
 
       <section className="space-y-3">
