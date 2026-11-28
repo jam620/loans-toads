@@ -31,7 +31,12 @@ export function BorrowerForm({ borrower }: { borrower?: BorrowerValues }) {
         <FormField id="fullName" label="Nombre completo" error={fe.fullName}>
           <Input id="fullName" name="fullName" defaultValue={borrower?.fullName} required />
         </FormField>
-        <FormField id="idNumber" label="Cédula o carné" error={fe.idNumber}>
+        <FormField
+          id="idNumber"
+          label="Cédula, carné o pasaporte"
+          error={fe.idNumber}
+          hint="Cédula: 8-123-456 · Carné de estudiante: solo números · Pasaporte: letras y números"
+        >
           <Input id="idNumber" name="idNumber" defaultValue={borrower?.idNumber} required />
         </FormField>
         <FormField id="type" label="Tipo" error={fe.type}>

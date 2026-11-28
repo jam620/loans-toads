@@ -14,7 +14,7 @@ const DEFAULT_LOAN_DAYS = 7;
  * - Transacción: si uno de los equipos ya no está disponible, no se crea nada.
  */
 export async function selfServiceLoanAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const idNumber = String(formData.get("idNumber") ?? "").trim();
+  const idNumber = String(formData.get("idNumber") ?? "").trim().toUpperCase();
   const assetIds = [...new Set(formData.getAll("assetId").map(String).filter(Boolean))];
 
   if (!idNumber) return { error: "Escribe tu cédula o carné.", fieldErrors: { idNumber: "Obligatorio" } };

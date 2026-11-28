@@ -47,19 +47,44 @@ export const assetSchema = z
     path: ["categoryId"],
   });
 
-export const borrowerSchema = z.object({
-  fullName: z.string().trim().min(3, "Mínimo 3 caracteres").max(120),
-  idNumber: z
-    .string()
-    .trim()
-    .min(4, "Mínimo 4 caracteres")
-    .max(30, "Máximo 30 caracteres")
-    .regex(/^[A-Za-z0-9.-]+$/, "Usa solo letras, números, puntos o guiones"),
-  type: z.enum(["ESTUDIANTE", "DOCENTE", "EXTERNO"]),
-  email: optionalEmail,
-  phone: optionalText(30),
-  notes: optionalText(1000),
-});
+/** Cédula panameña: nacional `8-123-456`, extranjero `E-8-12345`, naturalizado `N-…`, PE-… */
+export const CEDULA_PA_REGEX = /^(\d{1,2}|E|N|PE)-\d{1,4}-\d{1,6}$/;
+/** Pasaporte: letras y números, de 5 a 15 caracteres (ya en mayúsculas). */
+export const PASAPORTE_REGEX = /^[A-Z0-9]{5,15}$/;
+/** Carné de estudiante: solo números. */
+export const CARNE_REGEX = /^\d{1,20}$/;
+
+export const borrowerSchema = z
+  .object({
+    fullName: z.string().trim().min(3, "Mínimo 3 caracteres").max(120),
+    idNumber: z
+      .string()
+      .trim()
+      .min(4, "Mínimo 4 caracteres")
+      .max(30, "Máximo 30 caracteres")
+      .transform((value) => value.toUpperCase()),
+    type: z.enum(["ESTUDIANTE", "DOCENTE", "EXTERNO"]),
+    email: optionalEmail,
+    phone: optionalText(30),
+    notes: optionalText(1000),
+  })
+  .superRefine((data, ctx) => {
+    const id = data.idNumber;
+    const valido =
+      data.type === "ESTUDIANTE"
+        ? CARNE_REGEX.test(id) || PASAPORTE_REGEX.test(id)
+        : CEDULA_PA_REGEX.test(id) || PASAPORTE_REGEX.test(id);
+    if (!valido) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["idNumber"],
+        message:
+          data.type === "ESTUDIANTE"
+            ? "Carné: solo números, o pasaporte"
+            : "Cédula panameña (ej. 8-123-456) o pasaporte",
+      });
+    }
+  });
 
 export const loanSchema = z.object({
   assetId: z.string().min(1, "Selecciona un equipo disponible"),
