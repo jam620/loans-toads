@@ -1,9 +1,7 @@
 // Constantes y utilidades sin dependencias de servidor (seguras para componentes cliente).
 
-export const TZ = "America/Bogota";
-
-/** Máximo de equipos por solicitud de autoservicio del prestatario. */
-export const MAX_ITEMS_PER_REQUEST = 3;
+// Panamá (UTC-5, sin horario de verano). Mismo desfase que Bogotá.
+export const TZ = "America/Panama";
 
 export type AssetStatus = "DISPONIBLE" | "PRESTADO" | "MANTENIMIENTO" | "BAJA";
 export type LoanStatus = "ACTIVO" | "DEVUELTO" | "VENCIDO";

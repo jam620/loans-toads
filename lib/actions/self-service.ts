@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { addDaysIsoBogota, endOfDayBogota, formatDate, MAX_ITEMS_PER_REQUEST } from "@/lib/domain";
+import { addDaysIsoBogota, endOfDayBogota, formatDate } from "@/lib/domain";
 import { BusinessError, type FormState } from "@/lib/actions/result";
 
 const DEFAULT_LOAN_DAYS = 7;
@@ -10,7 +10,7 @@ const DEFAULT_LOAN_DAYS = 7;
 /**
  * Autoservicio del prestatario (página pública, sin sesión).
  * - Solo puede pedir si ya está registrado por el personal (busca por cédula).
- * - Máximo MAX_ITEMS_PER_REQUEST equipos por solicitud.
+ * - Sin límite de equipos por solicitud (el inventario real lo limita).
  * - Transacción: si uno de los equipos ya no está disponible, no se crea nada.
  */
 export async function selfServiceLoanAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -19,9 +19,6 @@ export async function selfServiceLoanAction(_prev: FormState, formData: FormData
 
   if (!idNumber) return { error: "Escribe tu cédula o carné.", fieldErrors: { idNumber: "Obligatorio" } };
   if (assetIds.length === 0) return { error: "Selecciona al menos un equipo." };
-  if (assetIds.length > MAX_ITEMS_PER_REQUEST) {
-    return { error: `Puedes pedir máximo ${MAX_ITEMS_PER_REQUEST} equipos a la vez.` };
-  }
 
   const borrower = await prisma.borrower.findUnique({ where: { idNumber }, select: { id: true, fullName: true } });
   if (!borrower) {
