@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(ENCARGADO)
+  // Las cuentas creadas por registro público empiezan sin aprobar (approved = false).
+  approved     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  checkouts    Loan[]   @relation("checkoutBy")
+  checkins     Loan[]   @relation("checkinBy")
+}
+
+enum Role {
+  ADMIN
+  ENCARGADO
+}
+
+model Category {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  slug   String  @unique
+  assets Asset[]
+}
+
+model Asset {
+  id           String      @id @default(cuid())
+  tag          String      @unique
+  name         String
+  categoryId   String
+  category     Category    @relation(fields: [categoryId], references: [id])
+  model        String?
+  serialNumber String?
+  status       AssetStatus @default(DISPONIBLE)
+  location     String?
+  notes        String?
+  createdAt    DateTime    @default(now())
+  loans        Loan[]
+
+  @@index([status])
+}
+
+enum AssetStatus {
+  DISPONIBLE
+  PRESTADO
+  MANTENIMIENTO
+  BAJA
+}
+
+model Borrower {
+  id        String       @id @default(cuid())
+  fullName  String
+  idNumber  String       @unique
+  type      BorrowerType @default(ESTUDIANTE)
+  email     String?
+  phone     String?
+  notes     String?
+  createdAt DateTime     @default(now())
+  loans     Loan[]
+}
+
+enum BorrowerType {
+  ESTUDIANTE
+  DOCENTE
+  EXTERNO
+}
+
+model Loan {
+  id           String     @id @default(cuid())
+  assetId      String
+  asset        Asset      @relation(fields: [assetId], references: [id])
+  borrowerId   String
+  borrower     Borrower   @relation(fields: [borrowerId], references: [id])
+  checkoutById String
+  checkoutBy   User       @relation("checkoutBy", fields: [checkoutById], references: [id])
+  checkinById  String?
+  checkinBy    User?      @relation("checkinBy", fields: [checkinById], references: [id])
+  checkoutAt   DateTime   @default(now())
+  dueAt        DateTime
+  returnedAt   DateTime?
+  status       LoanStatus @default(ACTIVO)
+  conditionOut String?
+  conditionIn  String?
+  notes        String?
+  createdAt    DateTime   @default(now())
+
+  @@index([status, dueAt])
+  @@index([assetId, status])
+  @@index([borrowerId])
+}
+
+// VENCIDO es derivado (ACTIVO con dueAt < ahora); se calcula al leer.
+// Se incluye en el enum por fidelidad a la especificación, pero no se escribe en BD.
+enum LoanStatus {
+  ACTIVO
+  DEVUELTO
+  VENCIDO
+}
